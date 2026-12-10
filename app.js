@@ -1,4 +1,9 @@
 const CATEGORIES = ["Sights", "Food", "Outdoors", "Culture", "Nightlife"];
+const ICONS = { All: "🌍", Sights: "🏛️", Food: "🍜", Outdoors: "🌿", Culture: "🎭", Nightlife: "🌙", Saved: "♥" };
+const PLACE_EMOJI = {
+  "Paris, France": "🗼", "Tokyo, Japan": "🗾", "New York City, USA": "🗽", "Rome, Italy": "🏛️",
+  "Cape Town, South Africa": "⛰️", "Bali, Indonesia": "🌴", "Sydney, Australia": "🦘", "Reykjavík, Iceland": "🌋",
+};
 
 /* ---------- Curated destinations: [category, title, description, minUSD, maxUSD] ---------- */
 const DESTINATIONS = {
@@ -180,21 +185,52 @@ const loadTips = () => {
   catch { return {}; }
 };
 const saveTips = (t) => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(t)); } catch { /* storage unavailable */ } };
+const SAVED_KEY = "wanderlist-saved";
+const loadSaved = () => {
+  try { return new Set(JSON.parse(localStorage.getItem(SAVED_KEY)) || []); }
+  catch { return new Set(); }
+};
+const storeSaved = (set) => { try { localStorage.setItem(SAVED_KEY, JSON.stringify([...set])); } catch { /* storage unavailable */ } };
+const itemId = (i) => `${current.key}::${i.title}`;
 const setStatus = (msg) => { $("status").textContent = msg; };
 
 /* ---------- UI ---------- */
 function init() {
-  $("popular").innerHTML = "";
+  $("popular").replaceChildren();
   for (const name of Object.keys(DESTINATIONS)) {
+    const [city, country] = name.split(", ");
     const b = document.createElement("button");
     b.type = "button";
-    b.textContent = name.split(",")[0];
+    b.className = "dest-card";
+    const tile = document.createElement("div");
+    tile.className = "tile";
+    tile.dataset.cat = "Place";
+    tile.setAttribute("aria-hidden", "true");
+    tile.textContent = PLACE_EMOJI[name] || "📍";
+    const strong = document.createElement("strong");
+    strong.textContent = city;
+    const sub = document.createElement("span");
+    sub.className = "sub";
+    sub.textContent = country;
+    b.append(tile, strong, sub);
     b.addEventListener("click", () => showCurated(name));
     $("popular").append(b);
   }
   $("tip-category").innerHTML = CATEGORIES.map((c) => `<option>${c}</option>`).join("");
   $("search-form").addEventListener("submit", onSearch);
   $("tip-form").addEventListener("submit", addTip);
+  $("logo").addEventListener("click", (e) => { e.preventDefault(); goHome(); });
+}
+
+function goHome() {
+  current = null;
+  hideMatches();
+  setStatus("");
+  $("query").value = "";
+  $("destination").hidden = true;
+  $("catbar").hidden = true;
+  $("home").hidden = false;
+  window.scrollTo(0, 0);
 }
 
 async function onSearch(e) {
@@ -242,7 +278,8 @@ function open(next) {
   current = next;
   activeFilter = "All";
   $("destination").hidden = false;
-  $("empty").hidden = true;
+  $("catbar").hidden = false;
+  $("home").hidden = true;
   $("dest-name").textContent = next.name;
   $("dest-blurb").textContent = next.blurb;
   render();
@@ -277,8 +314,8 @@ async function showPlace(place) {
 }
 
 function render() {
-  $("filters").innerHTML = ["All", ...CATEGORIES].map((c) =>
-    `<button type="button" data-cat="${c}" aria-pressed="${c === activeFilter}">${c}</button>`).join("");
+  $("filters").innerHTML = ["All", ...CATEGORIES, "Saved"].map((c) =>
+    `<button type="button" data-cat="${c}" aria-pressed="${c === activeFilter}"><span class="ico" aria-hidden="true">${ICONS[c]}</span>${c}</button>`).join("");
   $("filters").querySelectorAll("button").forEach((b) =>
     b.addEventListener("click", () => {
       activeFilter = b.dataset.cat;
@@ -286,34 +323,53 @@ function render() {
       $("filters").querySelector(`[data-cat="${activeFilter}"]`).focus();
     }));
 
+  const saved = loadSaved();
   const user = (loadTips()[current.key] || []).map((t) => ({ ...t, user: true }));
-  const items = [...current.items, ...user].filter((i) => activeFilter === "All" || i.category === activeFilter);
+  const items = [...current.items, ...user].filter((i) =>
+    activeFilter === "All" ? true : activeFilter === "Saved" ? saved.has(itemId(i)) : i.category === activeFilter);
 
   const grid = $("results");
   grid.replaceChildren();
   if (!items.length) {
     const p = document.createElement("p");
     p.className = "empty";
-    p.textContent = "Nothing here yet. Add the first recommendation below!";
+    p.textContent = activeFilter === "Saved"
+      ? "Nothing saved here yet. Tap the heart on a card to save it."
+      : "Nothing here yet. Add the first recommendation below!";
     grid.append(p);
     return;
   }
   for (const i of items) {
     const card = document.createElement("article");
     card.className = "card";
-    const top = document.createElement("div");
-    const tag = document.createElement("span");
-    tag.className = "tag";
-    tag.textContent = i.category;
-    top.append(tag);
-    if (i.user) {
-      const u = document.createElement("span");
-      u.className = "tag user";
-      u.textContent = "Community tip";
-      top.append(u);
-    }
-    const h = document.createElement("h3");
+
+    const tile = document.createElement("div");
+    tile.className = "tile";
+    tile.dataset.cat = i.category;
+    tile.setAttribute("aria-hidden", "true");
+    tile.textContent = ICONS[i.category];
+
+    const heart = document.createElement("button");
+    heart.type = "button";
+    heart.className = "heart";
+    heart.setAttribute("aria-pressed", String(saved.has(itemId(i))));
+    heart.setAttribute("aria-label", `Save ${i.title}`);
+    heart.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.1C.9 8.6 2.7 5 6.2 5c2 0 3.6 1.1 4.3 2.6h3C14.2 6.1 15.8 5 17.8 5c3.5 0 5.3 3.6 3.8 6.9C19.5 16.4 12 21 12 21z"/></svg>';
+    heart.addEventListener("click", () => {
+      const set = loadSaved();
+      const id = itemId(i);
+      set.has(id) ? set.delete(id) : set.add(id);
+      storeSaved(set);
+      render();
+      const again = [...$("results").querySelectorAll(".heart")].find((h) => h.getAttribute("aria-label") === `Save ${i.title}`);
+      (again || $("filters").querySelector('[aria-pressed="true"]')).focus();
+    });
+
+    const h = document.createElement("h2");
     h.textContent = i.title;
+    const cat = document.createElement("div");
+    cat.className = "cat";
+    cat.textContent = i.category;
     const p = document.createElement("p");
     p.textContent = i.desc;
     const meta = document.createElement("div");
@@ -321,7 +377,12 @@ function render() {
     if (typeof i.min === "number") {
       const price = document.createElement("span");
       price.className = "price";
-      price.textContent = (i.estimated ? "Est. " : "") + fmtPrice(i.min, i.max);
+      price.textContent = fmtPrice(i.min, i.max);
+      if (i.estimated && i.max > 0) {
+        const small = document.createElement("small");
+        small.textContent = " est. per person";
+        price.append(small);
+      }
       meta.append(price);
     }
     if (i.url) {
@@ -333,7 +394,14 @@ function render() {
       a.setAttribute("aria-label", `Read more about ${i.title} (opens in a new tab)`);
       meta.append(a);
     }
-    card.append(top, h, p, meta);
+    card.append(tile, heart);
+    if (i.user) {
+      const u = document.createElement("span");
+      u.className = "tag user";
+      u.textContent = "Community tip";
+      card.append(u);
+    }
+    card.append(h, cat, p, meta);
     grid.append(card);
   }
 }

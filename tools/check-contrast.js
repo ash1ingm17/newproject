@@ -18,26 +18,22 @@ const ratio = (a, b) => {
 // [description, foreground, background, minimum ratio]
 const W = "#ffffff";
 const checks = [
-  ["body text", v.ink, v.bg, 4.5], ["body text on card", v.ink, v.card, 4.5],
-  ["muted text on page", v.muted, v.bg, 4.5], ["muted text on card", v.muted, v.card, 4.5],
-  ["link/accent text on card", v.accent, v.card, 4.5],
-  ["tag text", v.accent, v["accent-soft"], 4.5],
+  ["body text on page", v.ink, v.bg, 4.5], ["body text on surface", v.ink, v.surface, 4.5],
+  ["muted text on page", v.muted, v.bg, 4.5], ["muted text on surface", v.muted, v.surface, 4.5],
+  ["accent text/link hover on page", v.accent, v.bg, 4.5],
+  ["button text", v["accent-ink"], v.accent, 4.5], ["button hover text", v["accent-ink"], v["accent-hover"], 4.5],
+  ["search icon on button", v["accent-ink"], v.accent, 3],
   ["community tag text", v["warm-ink"], v["warm-soft"], 4.5],
-  ["price text", v["price-ink"], v["price-soft"], 4.5],
-  ["active filter text", v["accent-ink"], v.accent, 4.5],
-  ["tip submit button text", v["accent-ink"], v.accent, 4.5],
-  ["hero text (gradient start)", W, v["hero-a"], 4.5], ["hero text (gradient end)", W, v["hero-b"], 4.5],
-  ["search button text", v.accent, W, 4.5],
-  ["search button hover text", v.accent, v["accent-soft"], 4.5],
-  ["match text on hover", v.ink, v["accent-soft"], 4.5],
-  ["muted text on hover", v.muted, v["accent-soft"], 4.5],
-  ["input text", v.ink, W, 4.5], ["placeholder text", v.muted, W, 4.5],
+  ["input text", v.ink, W, 4.5], ["placeholder on white", v.muted, W, 4.5], ["placeholder on surface", v.muted, v.surface, 4.5],
+  ["muted text on hover bg (matches)", v.muted, v.surface, 4.5],
+  ["ink on hover bg (matches)", v.ink, v.surface, 4.5],
   // Non-text contrast (3:1)
-  ["control border vs card", v.border, W, 3], ["control border vs page", v.border, v.bg, 3],
-  ["focus ring vs page", v.focus, v.bg, 3], ["focus ring vs card", v.focus, W, 3],
-  ["focus ring (white) vs hero start", W, v["hero-a"], 3], ["focus ring (white) vs hero end", W, v["hero-b"], 3],
-  ["search input border (white) vs hero", W, v["hero-b"], 3],
-  ["active filter bg vs page", v.accent, v.bg, 3],
+  ["control border vs page", v.border, v.bg, 3], ["control border vs surface", v.border, v.surface, 3],
+  ["focus ring vs page", v.focus, v.bg, 3], ["focus ring vs surface", v.focus, v.surface, 3],
+  ["saved heart (accent) vs white button", v.accent, W, 3],
+  ["heart outline (ink) vs white button", v.ink, W, 3],
+  ["selected category underline vs page", v.ink, v.bg, 3],
+  ["button bg vs surface", v.accent, v.surface, 3],
 ];
 
 let fail = 0;
