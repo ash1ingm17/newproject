@@ -149,13 +149,14 @@ body.trip-mode .status { margin: 0; min-height: 0; padding: 0 1.25rem; }
 /* ---------- Explore ---------- */
 .dest-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1rem; }
 #dest-name { font-size: clamp(1.7rem, 4vw, 2.4rem); margin: 0; scroll-margin-top: 9rem; }
-.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1.5rem 1.25rem; margin-top: 1rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 1.5rem 1.25rem; align-content: start; }
 .card { position: relative; display: flex; flex-direction: column; }
 .cat { color: var(--muted); font-size: .72rem; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; margin-top: .6rem; }
 .card h2 { margin: .1rem 0 .2rem; font-size: 1.02rem; line-height: 1.3; }
 .card p { margin: 0 0 .5rem; color: var(--muted); font-size: .9rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .card .meta { margin-top: auto; padding-top: .25rem; }
-.card a { color: var(--accent); font-size: .9rem; font-weight: 600; display: inline-block; margin-top: .35rem; }
+.card-links { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-top: .35rem; font-size: .9rem; }
+.card a { color: var(--accent); font-weight: 600; }
 .card a:hover { color: var(--accent-hover); }
 .add-pill { position: absolute; top: .6rem; right: .6rem; border: 0; border-radius: 999px; background: #fff; color: var(--ink); font: inherit; font-size: .85rem; font-weight: 700; padding: .35rem .8rem; cursor: pointer; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
 .add-pill:hover { background: var(--accent-soft); color: var(--accent-soft-ink); }
@@ -187,7 +188,7 @@ select, input, textarea { font: inherit; color: var(--ink); background: #fff; bo
 /* ---------- Trip planner ---------- */
 .planner { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); min-height: calc(100vh - var(--header-h)); }
 .plan-pane { padding: 0 1.5rem 3rem; border-right: 1px solid var(--divider); }
-.map-pane { align-self: start; position: sticky; top: var(--header-h); height: calc(100vh - var(--header-h)); background: var(--surface); }
+.map-pane { isolation: isolate; align-self: start; position: sticky; top: var(--header-h); height: calc(100vh - var(--header-h)); background: var(--surface); }
 #map { width: 100%; height: 100%; }
 .map-fallback { padding: 2rem; color: var(--muted); }
 
@@ -263,10 +264,28 @@ select, input, textarea { font: inherit; color: var(--ink); background: #fff; bo
 .rec-body select { margin-top: auto; width: 100%; font-size: .9rem; }
 .in-trip { color: var(--accent-soft-ink); font-weight: 700; font-size: .85rem; }
 
+/* Explore: results beside a map */
+.explore-body { display: grid; grid-template-columns: minmax(0, 1fr) minmax(320px, 42%); gap: 1.5rem; align-items: start; margin-top: 1rem; }
+.explore-map-pane { position: sticky; top: calc(var(--header-h) + 1rem); height: calc(100vh - var(--header-h) - 2rem); border-radius: var(--radius); overflow: hidden; isolation: isolate; border: 1px solid var(--divider); }
+#explore-map { width: 100%; height: 100%; }
+
 /* Leaflet pins */
 .map-pin-wrap { background: none; border: 0; }
 .map-pin { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; font: 800 13px/1 system-ui, sans-serif; border: 2.5px solid #fff; box-shadow: 0 2px 6px rgba(0, 0, 0, .4); }
 .leaflet-container { font: inherit; }
+.rec-pin { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); font-size: 15px; line-height: 1; box-shadow: 0 2px 6px rgba(0, 0, 0, .35); }
+.pop { display: flex; flex-direction: column; gap: .35rem; min-width: 180px; }
+.pop strong { font-size: .95rem; }
+.pop-meta { color: var(--muted); font-size: .85rem; }
+.pop select { font-size: .85rem; }
+.pop a { color: var(--accent); font-weight: 600; }
+.leaflet-popup-content { margin: .75rem .9rem; }
+.map-legend { background: #fff; color: var(--ink); padding: .5rem .75rem; border-radius: 10px; box-shadow: 0 2px 8px rgba(0, 0, 0, .25); display: flex; flex-direction: column; gap: .35rem; font-size: .85rem; font-weight: 600; }
+.legend-row { display: flex; align-items: center; gap: .45rem; cursor: default; }
+label.legend-row { cursor: pointer; }
+.legend-dot { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 11px; flex: none; }
+.legend-dot.trip { background: var(--accent); color: #fff; font-weight: 800; }
+.legend-dot.rec { background: #fff; border: 2px solid var(--ink); }
 
 /* ---------- Dialog ---------- */
 dialog { border: 0; border-radius: 20px; padding: 0; width: min(480px, calc(100vw - 2rem)); box-shadow: 0 24px 60px rgba(0, 0, 0, .3); color: var(--ink); overflow: visible; }
@@ -301,6 +320,8 @@ dialog::backdrop { background: rgba(15, 20, 30, .55); }
   .hero { grid-template-columns: 1fr; gap: 2rem; padding-top: 1.5rem; }
   .planner { grid-template-columns: 1fr; }
   .map-pane { position: relative; top: 0; height: 320px; order: -1; }
+  .explore-body { grid-template-columns: 1fr; }
+  .explore-map-pane { position: relative; top: 0; height: 300px; order: -1; }
   .plan-pane { border-right: 0; }
 }
 @media (max-width: 640px) {

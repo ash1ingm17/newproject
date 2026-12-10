@@ -320,7 +320,7 @@ function placeList(t, where) {
       if (v.startsWith("s:")) moveTo(t, "saved", v.slice(2), where);
       else addPlaceToTrip(t, rec.items[Number(v.slice(2))], where);
       renderTrip(pickId);
-      updateMap(true);
+      updateMap(false);
     } }, el("option", { value: "", text: `+ Add a place to ${headingText}…` }), ...opts.map(([v, label]) => el("option", { value: v, text: label })))) : null;
 
   return el("div", { class: "place-group" + (isDay ? " day" : " saved"), style: isDay ? `--day:${dayColor(where)}` : null }, head, ol, empty, picker);
@@ -342,7 +342,7 @@ function placeRow(t, where, pid, i, pids) {
       const to = e.target.value === "saved" ? "saved" : Number(e.target.value);
       moveTo(t, where, pid, to);
       renderTrip(`${pid}:move:${to}`);
-      updateMap(true);
+      updateMap(false);
     } }, ...targets.map(([v, label]) => el("option", { value: String(v), text: label, selected: v === where })));
 
   const shift = (dir) => () => {
@@ -377,7 +377,7 @@ function placeRow(t, where, pid, i, pids) {
       el("button", { type: "button", class: "icon-btn", "data-key": `${k}:down`, "aria-label": `Move ${p.title} down`, "aria-disabled": String(i === pids.length - 1), text: "↓", onclick: shift(1) }),
       move,
       el("button", { type: "button", class: "icon-btn", "aria-label": `Remove ${p.title} from ${whereLabel(t, where)}`, text: "✕",
-        onclick: () => { removeFrom(t, where, pid); renderTrip(`head:${where}`); updateMap(true); } })));
+        onclick: () => { removeFrom(t, where, pid); renderTrip(`head:${where}`); updateMap(false); } })));
 }
 
 function budgetSection(t) {
@@ -472,7 +472,7 @@ function recSection(t) {
             const ok = addPlaceToTrip(t, it, where);
             toast(ok ? `Added ${it.title} to ${whereLabel(t, where)}` : `${it.title} is already in ${whereLabel(t, where)}`);
             renderTrip(key);
-            updateMap(true);
+            updateMap(false);
           } }, el("option", { value: "", text: "+ Add to…" }), ...targets.map(([v, label]) => el("option", { value: v, text: label })))));
   })));
   return sec;
@@ -480,15 +480,26 @@ function recSection(t) {
 
 /* ---------- Map (Leaflet + OpenStreetMap) ---------- */
 let map = null, mapLayer = null, markers = new Map(), lastFitKey = "";
+let showSuggestions = true;
 
 function ensureMap() {
   if (typeof L === "undefined") { $("map").hidden = true; $("map-fallback").hidden = false; return; }
   if (!map) {
-    map = L.map("map", { scrollWheelZoom: true }).setView([activeTrip.place.lat, activeTrip.place.lon], 12);
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-    }).addTo(map);
+    map = makeMap("map", [activeTrip.place.lat, activeTrip.place.lon]);
     mapLayer = L.layerGroup().addTo(map);
+    const legend = L.control({ position: "topright" });
+    legend.onAdd = () => {
+      const box = el("div", { class: "map-legend" },
+        el("span", { class: "legend-row" }, el("span", { class: "legend-dot trip", "aria-hidden": "true", text: "1" }), "In your trip"),
+        el("label", { class: "legend-row" },
+          el("input", { type: "checkbox", id: "toggle-suggestions", checked: showSuggestions,
+            onchange: (e) => { showSuggestions = e.target.checked; updateMap(false); } }),
+          el("span", { class: "legend-dot rec", "aria-hidden": "true", text: "🏛️" }), "Suggested places"));
+      L.DomEvent.disableClickPropagation(box);
+      L.DomEvent.disableScrollPropagation(box);
+      return box;
+    };
+    legend.addTo(map);
   }
   map.invalidateSize(); // the container was hidden or resized since the map last measured it
 }
@@ -503,6 +514,26 @@ function pinIcon(label, color) {
   return L.divIcon({ className: "map-pin-wrap", html: span.outerHTML, iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14] });
 }
 
+// Popup for a suggested place, with a picker to add it to the trip.
+function suggestionPopup(t, it) {
+  const id = `pop-add-${slug(it.title)}`;
+  return el("div", { class: "pop" }, ...popupHead(it),
+    el("label", { for: id, class: "sr-only", text: `Add ${it.title} to` }),
+    el("select", { id, onchange: (e) => {
+        const v = e.target.value;
+        if (!v) return;
+        const where = v === "saved" ? "saved" : Number(v);
+        addPlaceToTrip(t, it, where);
+        map.closePopup();
+        toast(`Added ${it.title} to ${whereLabel(t, where)}`);
+        renderTrip();
+      } },
+      el("option", { value: "", text: "+ Add to trip…" }),
+      el("option", { value: "saved", text: "Places to visit" }),
+      ...t.days.map((_, di) => el("option", { value: String(di), text: `Day ${di + 1} · ${fmtDay(addDays(parseISO(t.start), di))}` }))),
+    it.url ? el("a", { href: it.url, target: "_blank", rel: "noopener noreferrer", text: "Read more" }) : null);
+}
+
 function updateMap(fit) {
   const t = activeTrip;
   if (!map || !t) return;
@@ -512,9 +543,8 @@ function updateMap(fit) {
   const add = (pid, label, color, sub) => {
     const p = t.places[pid];
     if (!hasCoords(p)) return null;
-    const pop = document.createElement("div");
-    pop.append(Object.assign(document.createElement("strong"), { textContent: p.title }), document.createElement("br"), sub);
-    const m = L.marker([p.lat, p.lon], { icon: pinIcon(label, color), keyboard: false, title: p.title }).bindPopup(pop).addTo(mapLayer);
+    const pop = el("div", { class: "pop" }, ...popupHead(p), el("span", { class: "pop-meta", text: sub }));
+    const m = L.marker([p.lat, p.lon], { icon: pinIcon(label, color), keyboard: false, title: p.title, zIndexOffset: 500 }).bindPopup(pop).addTo(mapLayer);
     if (!markers.has(pid)) markers.set(pid, new Map());
     markers.get(pid).set(sub, m);
     pts.push([p.lat, p.lon]);
@@ -522,13 +552,25 @@ function updateMap(fit) {
   };
   t.days.forEach((d, di) => {
     const line = d.items.map((pid, i) => add(pid, String(i + 1), dayColor(di), `Day ${di + 1}, stop ${i + 1}`)).filter(Boolean);
-    if (line.length > 1) L.polyline(line, { color: dayColor(di), weight: 3, opacity: 0.75, dashArray: "6 6" }).addTo(mapLayer);
+    if (line.length > 1) L.polyline(line, { color: dayColor(di), weight: 3, opacity: 0.75, dashArray: "6 6", interactive: false }).addTo(mapLayer);
   });
   t.saved.forEach((pid) => add(pid, "★", UNSCHEDULED_COLOR, "Places to visit"));
 
-  const fitKey = t.id + "|" + pts.map((p) => p.join(",")).sort().join(";");
+  // Suggested things to do nearby that aren't in the trip yet
+  const recPts = [];
+  const rec = recCache.get(t.id);
+  if (showSuggestions && rec?.items) for (const it of rec.items) {
+    if (!hasCoords(it) || t.places[slug(it.title)]) continue;
+    L.marker([it.lat, it.lon], { icon: recIcon(it.category), keyboard: false, title: it.title })
+      .bindPopup(() => suggestionPopup(t, it)).addTo(mapLayer);
+    recPts.push([it.lat, it.lon]);
+  }
+
+  // Re-fit when asked, when switching trips, or when points first appear.
+  const all = [...pts, ...recPts];
+  const fitKey = `${t.id}|${all.length > 0}`;
   if (fit || fitKey !== lastFitKey) {
-    if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 14 });
+    if (all.length) map.fitBounds(all, { padding: [40, 40], maxZoom: 14 });
     else map.setView([t.place.lat, t.place.lon], 12);
     lastFitKey = fitKey;
   }

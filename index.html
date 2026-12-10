@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Wanderlist – plan your trip, day by day</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
-  <link rel="stylesheet" href="style.css?v=planner1">
+  <link rel="stylesheet" href="style.css?v=planner2">
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
@@ -134,7 +134,12 @@
         </div>
       </div>
 
-      <div class="grid" id="results"></div>
+      <div class="explore-body">
+        <div class="grid" id="results"></div>
+        <div class="explore-map-pane">
+          <div id="explore-map" role="region" aria-label="Map of things to do"></div>
+        </div>
+      </div>
       <p class="note">Prices are rough estimates in US dollars per person, based on typical costs in the country. Check official sites before you go.</p>
 
       <form id="tip-form" class="tip-form">
@@ -195,10 +200,10 @@
   <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-  <script src="util.js?v=planner1"></script>
-  <script src="data.js?v=planner1"></script>
-  <script src="api.js?v=planner1"></script>
-  <script src="trip.js?v=planner1"></script>
-  <script src="app.js?v=planner1"></script>
+  <script src="util.js?v=planner2"></script>
+  <script src="data.js?v=planner2"></script>
+  <script src="api.js?v=planner2"></script>
+  <script src="trip.js?v=planner2"></script>
+  <script src="app.js?v=planner2"></script>
 </body>
 </html>

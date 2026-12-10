@@ -96,3 +96,26 @@ function toast(msg, action) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { t.hidden = true; }, 7000);
 }
+
+/* ---------- Maps (Leaflet + OpenStreetMap) ---------- */
+function makeMap(id, center, zoom = 12) {
+  const m = L.map(id, { scrollWheelZoom: true }).setView(center, zoom);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+  }).addTo(m);
+  return m;
+}
+
+// Suggested-place pin: white disc with the category icon.
+function recIcon(category) {
+  const s = document.createElement("span");
+  s.className = "rec-pin";
+  s.textContent = ICONS[category] || "📍";
+  return L.divIcon({ className: "map-pin-wrap", html: s.outerHTML, iconSize: [30, 30], iconAnchor: [15, 15], popupAnchor: [0, -14] });
+}
+
+// Popup header for an attraction: title plus "Category · price".
+function popupHead(item) {
+  const price = typeof item.min === "number" ? (item.max === 0 ? "Free" : `From $${item.min}${item.estimated ? " (est.)" : ""}`) : null;
+  return [el("strong", { text: item.title }), el("span", { class: "pop-meta", text: [item.category, price].filter(Boolean).join(" · ") })];
+}

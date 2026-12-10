@@ -242,10 +242,7 @@ async function explorePlace(place) {
     openExplore({ key: place.key, name: place.label, blurb: d.blurb, items, place });
     const info = await getPageInfo(items.map((i) => ACTIVITY_WIKI[i.title]));
     for (const i of items) Object.assign(i, info.get(ACTIVITY_WIKI[i.title]) || {});
-    if (current?.items === items) document.querySelectorAll("#results .tile").forEach((tile) => {
-      const it = items.find((x) => x.title === tile.dataset.title);
-      if (it) addPhoto(tile, it.image);
-    });
+    if (current?.items === items) renderExplore();
     return;
   }
   setStatus(`Finding things to do in ${place.label}…`);
@@ -272,9 +269,53 @@ function openExplore(next) {
   $("plan-here").textContent = `Plan a trip to ${next.place.name}`;
   $("sort").value = "rec";
   $("price-filter").value = "any";
+  $("explore-map").setAttribute("aria-label", `Map of things to do in ${next.place.name}`);
+  ensureExploreMap();
   renderExplore();
   window.scrollTo(0, 0);
   $("dest-name").focus({ preventScroll: true });
+}
+
+/* ---------- Explore map: a pin for every thing to do ---------- */
+let exMap = null, exLayer = null, exMarkers = new Map(), exFitKey = "";
+
+function ensureExploreMap() {
+  if (typeof L === "undefined") { document.querySelector(".explore-map-pane").hidden = true; return; }
+  if (!exMap) {
+    exMap = makeMap("explore-map", [current.place.lat, current.place.lon]);
+    exLayer = L.layerGroup().addTo(exMap);
+  }
+  exMap.invalidateSize();
+}
+
+function updateExploreMap(items) {
+  if (!exMap) return;
+  exLayer.clearLayers();
+  exMarkers = new Map();
+  const pts = [];
+  for (const i of items) {
+    if (!hasCoords(i)) continue;
+    const pop = el("div", { class: "pop" }, ...popupHead(i),
+      el("button", { type: "button", class: "btn small-btn", text: "+ Add to trip", onclick: () => { exMap.closePopup(); addFromExplore(i); } }),
+      i.url ? el("a", { href: i.url, target: "_blank", rel: "noopener noreferrer", text: "Read more" }) : null);
+    const m = L.marker([i.lat, i.lon], { icon: recIcon(i.category), keyboard: false, title: i.title }).bindPopup(pop).addTo(exLayer);
+    exMarkers.set(i.title, m);
+    pts.push([i.lat, i.lon]);
+  }
+  const key = current.key + "|" + pts.map((p) => p.join(",")).sort().join(";");
+  if (key !== exFitKey) {
+    if (pts.length) exMap.fitBounds(pts, { padding: [40, 40], maxZoom: 14 });
+    else exMap.setView([current.place.lat, current.place.lon], 12);
+    exFitKey = key;
+  }
+}
+
+function showOnExploreMap(title) {
+  const m = exMarkers.get(title);
+  if (!m) return;
+  if (matchMedia("(max-width: 900px)").matches) $("explore-map").scrollIntoView({ block: "center" });
+  exMap.setView(m.getLatLng(), Math.max(exMap.getZoom(), 15));
+  m.openPopup();
 }
 
 const PRICE_TESTS = {
@@ -304,6 +345,7 @@ function renderExplore() {
 
   const trip = latestTripFor(current.place);
   const grid = $("results");
+  updateExploreMap(items);
   if (!items.length) {
     grid.replaceChildren(el("p", { class: "empty", text: "Nothing matches these filters. Try a different price or category." }));
     return;
@@ -323,7 +365,9 @@ function renderExplore() {
       el("p", { text: i.desc }),
       el("div", { class: "meta" },
         typeof i.min === "number" ? priceNode(i.min, i.max, !!i.estimated) : null,
-        i.url ? el("a", { href: i.url, target: "_blank", rel: "noopener noreferrer", text: "Read more", "aria-label": `Read more about ${i.title} (opens in a new tab)` }) : null));
+        el("div", { class: "card-links" },
+          hasCoords(i) && exMap ? el("button", { type: "button", class: "link-btn", text: "Show on map", "aria-label": `Show ${i.title} on the map`, onclick: () => showOnExploreMap(i.title) }) : null,
+          i.url ? el("a", { href: i.url, target: "_blank", rel: "noopener noreferrer", text: "Read more", "aria-label": `Read more about ${i.title} (opens in a new tab)` }) : null)));
   }));
 }
 
