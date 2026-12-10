@@ -27,7 +27,7 @@ h1, h2, h3 { letter-spacing: -.01em; }
 .site-header { position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--divider); }
 .bar { max-width: 1200px; margin: 0 auto; padding: .9rem 1.25rem; display: flex; align-items: center; gap: 1rem; }
 .logo { color: var(--accent); font-weight: 800; font-size: 1.4rem; text-decoration: none; letter-spacing: -.03em; white-space: nowrap; }
-.search-pill { flex: 1; max-width: 560px; margin: 0 auto; display: flex; align-items: center; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: .3rem .35rem .3rem 1.25rem; box-shadow: 0 3px 10px rgba(0, 0, 0, .1); }
+.search-pill { position: relative; flex: 1; max-width: 560px; margin: 0 auto; display: flex; align-items: center; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; padding: .3rem .35rem .3rem 1.25rem; box-shadow: 0 3px 10px rgba(0, 0, 0, .1); }
 .search-pill:focus-within { outline: 3px solid var(--focus); outline-offset: 2px; }
 .search-pill input { flex: 1; min-width: 0; border: 0; font: inherit; color: var(--ink); background: transparent; padding: .45rem 0; outline: none; }
 .search-pill input::placeholder { color: var(--muted); opacity: 1; }
@@ -120,3 +120,12 @@ main { max-width: 1200px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
   .filters button[aria-pressed="true"] { border-bottom-color: Highlight; }
   .heart[aria-pressed="true"] { outline: 2px solid; }
 }
+
+/* ---------- Photos & suggestions ---------- */
+.tile img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.suggest { position: absolute; top: calc(100% + .5rem); left: 0; right: 0; z-index: 20; list-style: none; margin: 0; padding: .5rem; background: var(--bg); border: 1px solid var(--divider); border-radius: 24px; box-shadow: 0 8px 28px rgba(0, 0, 0, .18); max-height: 22rem; overflow-y: auto; }
+.suggest li { display: flex; align-items: center; gap: .85rem; padding: .6rem .75rem; border-radius: 14px; cursor: pointer; line-height: 1.3; }
+.suggest li .pin { display: grid; place-items: center; width: 2.5rem; height: 2.5rem; flex: none; border-radius: 10px; background: var(--surface); border: 1px solid var(--divider); }
+.suggest li small { color: var(--muted); }
+.suggest li:hover, .suggest li[aria-selected="true"] { background: var(--surface); }
+.suggest li[aria-selected="true"] { outline: 2px solid var(--focus); outline-offset: -2px; }

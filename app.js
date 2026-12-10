@@ -138,8 +138,8 @@ const fmtPrice = (min, max) =>
   max === 0 ? "Free" : min === 0 ? `Free – $${max}` : min === max ? `$${min}` : `$${min}–$${max}`;
 
 /* ---------- Data sources (CORS-enabled, no API key) ---------- */
-async function geocode(query) {
-  const url = "https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&format=json&name=" + encodeURIComponent(query);
+async function geocode(query, count = 8) {
+  const url = `https://geocoding-api.open-meteo.com/v1/search?count=${count}&language=en&format=json&name=` + encodeURIComponent(query);
   const res = await fetch(url);
   if (!res.ok) throw new Error("Location search failed");
   return (await res.json()).results || [];
@@ -150,7 +150,8 @@ async function fetchAttractions(place) {
     action: "query", format: "json", origin: "*", formatversion: "2",
     generator: "geosearch", ggscoord: `${place.latitude}|${place.longitude}`,
     ggsradius: "10000", ggslimit: "50", ggsnamespace: "0",
-    prop: "description|pageviews|info", inprop: "url", pvipdays: "30",
+    prop: "description|pageviews|info|pageimages", inprop: "url", pvipdays: "30",
+    piprop: "thumbnail", pithumbsize: "600",
   });
   const res = await fetch("https://en.wikipedia.org/w/api.php?" + params);
   if (!res.ok) throw new Error("Could not load recommendations");
@@ -170,11 +171,70 @@ async function fetchAttractions(place) {
       const { category, base } = classify(p.title, description);
       const [min, max] = estimate(base, mult);
       const desc = description.charAt(0).toUpperCase() + description.slice(1) + ".";
-      return { category, title: p.title, desc, min, max, url: p.fullurl };
+      return { category, title: p.title, desc, min, max, url: p.fullurl, image: p.thumbnail?.source };
     });
 }
 
 /* ---------- State & storage ---------- */
+/* ---------- Photos (Wikipedia article images, freely licensed) ---------- */
+const PLACE_WIKI = {
+  "Paris, France": "Paris", "Tokyo, Japan": "Tokyo", "New York City, USA": "New York City", "Rome, Italy": "Rome",
+  "Cape Town, South Africa": "Cape Town", "Bali, Indonesia": "Bali", "Sydney, Australia": "Sydney", "Reykjavík, Iceland": "Reykjavík",
+};
+const ACTIVITY_WIKI = {
+  "Eiffel Tower at sunset": "Eiffel Tower", "The Louvre": "Louvre", "Le Marais food crawl": "Le Marais",
+  "Seine river cruise": "Seine", "Jazz in Saint-Germain": "Saint-Germain-des-Prés",
+  "Senso-ji Temple": "Sensō-ji", "Tsukiji Outer Market": "Tsukiji fish market", "Shibuya Crossing & Sky": "Shibuya Crossing",
+  "Shinjuku Gyoen": "Shinjuku Gyoen National Garden", "Golden Gai": "Golden Gai",
+  "Central Park": "Central Park", "The Met": "Metropolitan Museum of Art", "Brooklyn Bridge walk": "Brooklyn Bridge",
+  "Slice and bagel tour": "New York-style pizza", "Broadway show": "Broadway theatre",
+  "Colosseum & Roman Forum": "Colosseum", "Vatican Museums": "Vatican Museums", "Trastevere dinner": "Trastevere",
+  "Trevi Fountain at night": "Trevi Fountain", "Villa Borghese": "Villa Borghese gardens",
+  "Table Mountain": "Table Mountain", "Boulders Beach penguins": "Boulders Beach", "Stellenbosch wine tasting": "Stellenbosch",
+  "Robben Island": "Robben Island", "Chapman's Peak Drive": "Chapman's Peak",
+  "Tegallalang rice terraces": "Tegallalang", "Uluwatu Temple kecak dance": "Uluwatu Temple", "Surf lesson in Canggu": "Canggu",
+  "Warung meal in Ubud": "Ubud", "Beach clubs in Seminyak": "Seminyak",
+  "Opera House & Harbour Bridge": "Sydney Opera House", "Bondi to Coogee coastal walk": "Bondi to Coogee coastal walk",
+  "Fish market lunch": "Sydney Fish Market", "Art Gallery of NSW": "Art Gallery of New South Wales", "The Rocks pubs": "The Rocks, New South Wales",
+  "Golden Circle": "Golden Circle (Iceland)", "Northern lights tour": "Aurora", "Hallgrímskirkja tower": "Hallgrímskirkja",
+  "Hot dog at Bæjarins Beztu": "Bæjarins Beztu Pylsur", "Blue Lagoon or Sky Lagoon": "Blue Lagoon (Iceland)",
+};
+
+// Returns Map(requested title -> thumbnail URL). Failures just mean no photos.
+async function fetchImages(titles) {
+  const out = new Map();
+  if (!titles.length) return out;
+  const params = new URLSearchParams({
+    action: "query", format: "json", origin: "*", formatversion: "2", redirects: "1",
+    prop: "pageimages", piprop: "thumbnail", pithumbsize: "600", titles: titles.join("|"),
+  });
+  try {
+    const res = await fetch("https://en.wikipedia.org/w/api.php?" + params);
+    if (!res.ok) return out;
+    const q = (await res.json()).query || {};
+    const byTitle = new Map((q.pages || []).filter((p) => p.thumbnail).map((p) => [p.title, p.thumbnail.source]));
+    const alias = new Map();
+    for (const r of [...(q.normalized || []), ...(q.redirects || [])]) alias.set(r.from, r.to);
+    for (const t of titles) {
+      let k = t;
+      for (let n = 0; n < 3 && alias.has(k); n++) k = alias.get(k);
+      if (byTitle.has(k)) out.set(t, byTitle.get(k));
+    }
+  } catch { /* photos are optional */ }
+  return out;
+}
+
+function addPhoto(tile, url) {
+  if (!url || tile.querySelector("img")) return;
+  const img = document.createElement("img");
+  img.alt = ""; // decorative: the heading beside it names the place
+  img.loading = "lazy";
+  img.referrerPolicy = "no-referrer";
+  img.addEventListener("error", () => img.remove());
+  img.src = url;
+  tile.append(img);
+}
+
 const STORAGE_KEY = "wanderlist-user-tips";
 const $ = (id) => document.getElementById(id);
 let current = null; // { key, name, blurb, items }
@@ -195,6 +255,8 @@ const itemId = (i) => `${current.key}::${i.title}`;
 const setStatus = (msg) => { $("status").textContent = msg; };
 
 /* ---------- UI ---------- */
+const placeTiles = new Map();
+
 function init() {
   $("popular").replaceChildren();
   for (const name of Object.keys(DESTINATIONS)) {
@@ -207,6 +269,7 @@ function init() {
     tile.dataset.cat = "Place";
     tile.setAttribute("aria-hidden", "true");
     tile.textContent = PLACE_EMOJI[name] || "📍";
+    placeTiles.set(PLACE_WIKI[name], tile);
     const strong = document.createElement("strong");
     strong.textContent = city;
     const sub = document.createElement("span");
@@ -220,10 +283,13 @@ function init() {
   $("search-form").addEventListener("submit", onSearch);
   $("tip-form").addEventListener("submit", addTip);
   $("logo").addEventListener("click", (e) => { e.preventDefault(); goHome(); });
+  initSuggest();
+  fetchImages([...placeTiles.keys()]).then((imgs) => imgs.forEach((url, t) => addPhoto(placeTiles.get(t), url)));
 }
 
 function goHome() {
   current = null;
+  closeSuggest();
   hideMatches();
   setStatus("");
   $("query").value = "";
@@ -237,6 +303,7 @@ async function onSearch(e) {
   e.preventDefault();
   const q = $("query").value.trim();
   if (!q) return;
+  closeSuggest();
   hideMatches();
   setStatus(`Searching for “${q}”…`);
   try {
@@ -248,6 +315,94 @@ async function onSearch(e) {
   } catch {
     setStatus("Sorry, location search isn't available right now. Check your connection or pick a popular destination.");
   }
+}
+
+/* ---------- Search suggestions (ARIA combobox) ---------- */
+let suggestions = [], activeOpt = -1, suggestSeq = 0, suggestTimer;
+
+function closeSuggest() {
+  clearTimeout(suggestTimer);
+  suggestSeq++; // ignore any in-flight response
+  suggestions = [];
+  activeOpt = -1;
+  $("suggest").hidden = true;
+  $("suggest").replaceChildren();
+  $("query").setAttribute("aria-expanded", "false");
+  $("query").removeAttribute("aria-activedescendant");
+}
+
+function setActive(n) {
+  const opts = $("suggest").querySelectorAll('[role="option"]');
+  opts.forEach((o, idx) => o.setAttribute("aria-selected", String(idx === n)));
+  activeOpt = n;
+  const input = $("query");
+  if (n >= 0) { input.setAttribute("aria-activedescendant", opts[n].id); opts[n].scrollIntoView({ block: "nearest" }); }
+  else input.removeAttribute("aria-activedescendant");
+}
+
+function renderSuggest() {
+  const ul = $("suggest");
+  ul.replaceChildren();
+  suggestions.forEach((r, idx) => {
+    const li = document.createElement("li");
+    li.id = `opt-${idx}`;
+    li.setAttribute("role", "option");
+    li.setAttribute("aria-selected", "false");
+    const pin = document.createElement("span");
+    pin.className = "pin";
+    pin.setAttribute("aria-hidden", "true");
+    pin.textContent = "📍";
+    const text = document.createElement("span");
+    const strong = document.createElement("strong");
+    strong.textContent = r.name;
+    const small = document.createElement("small");
+    small.textContent = [r.admin1, r.country].filter(Boolean).join(", ");
+    text.append(strong, document.createElement("br"), small);
+    li.append(pin, text);
+    li.addEventListener("mousedown", (e) => e.preventDefault()); // keep focus in the input
+    li.addEventListener("click", () => chooseSuggestion(idx));
+    ul.append(li);
+  });
+  ul.hidden = !suggestions.length;
+  $("query").setAttribute("aria-expanded", String(suggestions.length > 0));
+  $("suggest-status").textContent = suggestions.length
+    ? `${suggestions.length} suggestions available. Use the up and down arrow keys to review.` : "";
+}
+
+function chooseSuggestion(idx) {
+  const r = suggestions[idx];
+  if (!r) return;
+  closeSuggest();
+  hideMatches();
+  $("query").value = placeLabel(r);
+  showPlace(r);
+}
+
+function initSuggest() {
+  const input = $("query");
+  input.addEventListener("input", () => {
+    clearTimeout(suggestTimer);
+    const q = input.value.trim();
+    if (q.length < 2) { closeSuggest(); return; }
+    suggestTimer = setTimeout(async () => {
+      const mine = ++suggestSeq;
+      try {
+        const results = await geocode(q, 6);
+        if (mine !== suggestSeq) return; // a newer keystroke or a submit superseded this
+        suggestions = results;
+        activeOpt = -1;
+        renderSuggest();
+      } catch { if (mine === suggestSeq) closeSuggest(); }
+    }, 250);
+  });
+  input.addEventListener("keydown", (e) => {
+    const n = suggestions.length;
+    if (e.key === "ArrowDown" && n) { e.preventDefault(); setActive((activeOpt + 1) % n); }
+    else if (e.key === "ArrowUp" && n) { e.preventDefault(); setActive((activeOpt - 1 + n) % n); }
+    else if (e.key === "Enter" && activeOpt >= 0) { e.preventDefault(); chooseSuggestion(activeOpt); }
+    else if (e.key === "Escape" && n) { e.preventDefault(); closeSuggest(); }
+  });
+  input.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== input) closeSuggest(); }, 0));
 }
 
 function placeLabel(r) {
@@ -290,9 +445,17 @@ function showCurated(name) {
   hideMatches();
   const d = DESTINATIONS[name];
   setStatus("");
-  open({
-    key: name, name, blurb: d.blurb,
-    items: d.things.map(([category, title, desc, min, max]) => ({ category, title, desc, min, max, estimated: true })),
+  const items = d.things.map(([category, title, desc, min, max]) => ({ category, title, desc, min, max, estimated: true }));
+  open({ key: name, name, blurb: d.blurb, items });
+  const wanted = items.map((i) => ACTIVITY_WIKI[i.title]).filter(Boolean);
+  fetchImages(wanted).then((imgs) => {
+    for (const i of items) i.image = imgs.get(ACTIVITY_WIKI[i.title]);
+    if (current && current.items === items) {
+      document.querySelectorAll("#results .tile").forEach((t) => {
+        const it = items.find((x) => x.title === t.dataset.title);
+        if (it) addPhoto(t, it.image);
+      });
+    }
   });
 }
 
@@ -348,6 +511,8 @@ function render() {
     tile.dataset.cat = i.category;
     tile.setAttribute("aria-hidden", "true");
     tile.textContent = ICONS[i.category];
+    tile.dataset.title = i.title;
+    addPhoto(tile, i.image);
 
     const heart = document.createElement("button");
     heart.type = "button";
