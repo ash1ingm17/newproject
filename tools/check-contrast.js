@@ -20,20 +20,20 @@ const W = "#ffffff";
 const checks = [
   ["body text on page", v.ink, v.bg, 4.5], ["body text on surface", v.ink, v.surface, 4.5],
   ["muted text on page", v.muted, v.bg, 4.5], ["muted text on surface", v.muted, v.surface, 4.5],
-  ["accent text/link hover on page", v.accent, v.bg, 4.5],
+  ["accent text/link on page", v.accent, v.bg, 4.5], ["accent link on hover (white)", v["accent-hover"], v.bg, 4.5],
   ["button text", v["accent-ink"], v.accent, 4.5], ["button hover text", v["accent-ink"], v["accent-hover"], 4.5],
-  ["search icon on button", v["accent-ink"], v.accent, 3],
-  ["community tag text", v["warm-ink"], v["warm-soft"], 4.5],
-  ["input text", v.ink, W, 4.5], ["placeholder on white", v.muted, W, 4.5], ["placeholder on surface", v.muted, v.surface, 4.5],
-  ["muted text on hover bg (matches)", v.muted, v.surface, 4.5],
-  ["ink on hover bg (matches)", v.ink, v.surface, 4.5],
+  ["active category pill text", v["accent-ink"], v.accent, 4.5],
+  ["free badge text", v["accent-soft-ink"], v["accent-soft"], 4.5],
+  ["community badge text", v["warm-ink"], v["warm-soft"], 4.5],
+  ["badge text on white", v.ink, W, 4.5],
+  ["input text", v.ink, W, 4.5], ["placeholder on white", v.muted, W, 4.5],
+  ["ink on hover surface", v.ink, v.surface, 4.5], ["muted on hover surface", v.muted, v.surface, 4.5],
   // Non-text contrast (3:1)
   ["control border vs page", v.border, v.bg, 3], ["control border vs surface", v.border, v.surface, 3],
   ["focus ring vs page", v.focus, v.bg, 3], ["focus ring vs surface", v.focus, v.surface, 3],
-  ["saved heart (accent) vs white button", v.accent, W, 3],
-  ["heart outline (ink) vs white button", v.ink, W, 3],
-  ["selected category underline vs page", v.ink, v.bg, 3],
-  ["button bg vs surface", v.accent, v.surface, 3],
+  ["saved heart (accent) vs white button", v.accent, W, 3], ["heart outline (ink) vs white button", v.ink, W, 3],
+  ["active pill vs page", v.accent, v.bg, 3],
+  ["trust tick (accent) vs page", v.accent, v.bg, 3],
 ];
 
 let fail = 0;

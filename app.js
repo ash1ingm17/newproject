@@ -167,11 +167,11 @@ async function fetchAttractions(place) {
     .filter(({ p, description }) => description && !EXCLUDE.test(description) && !/^list of/i.test(p.title))
     .sort((a, b) => b.views - a.views)
     .slice(0, 12)
-    .map(({ p, description }) => {
+    .map(({ p, description }, idx) => {
       const { category, base } = classify(p.title, description);
       const [min, max] = estimate(base, mult);
       const desc = description.charAt(0).toUpperCase() + description.slice(1) + ".";
-      return { category, title: p.title, desc, min, max, url: p.fullurl, image: p.thumbnail?.source };
+      return { category, title: p.title, desc, min, max, url: p.fullurl, image: p.thumbnail?.source, top: idx < 3 };
     });
 }
 
@@ -255,21 +255,64 @@ const itemId = (i) => `${current.key}::${i.title}`;
 const setStatus = (msg) => { $("status").textContent = msg; };
 
 /* ---------- UI ---------- */
-const placeTiles = new Map();
+const imageTiles = new Map(); // wiki title -> tiles that should show its photo
 
-function init() {
+function wantPhoto(title, tile) {
+  if (!title) return;
+  if (!imageTiles.has(title)) imageTiles.set(title, []);
+  imageTiles.get(title).push(tile);
+}
+
+function makeTile(cat, emoji) {
+  const tile = document.createElement("div");
+  tile.className = "tile";
+  tile.dataset.cat = cat;
+  tile.setAttribute("aria-hidden", "true");
+  tile.textContent = emoji;
+  return tile;
+}
+
+function priceNode(min, max, estimated) {
+  const wrap = document.createElement("span");
+  wrap.className = "price";
+  if (max === 0) {
+    const f = document.createElement("span");
+    f.className = "free";
+    f.textContent = "Free";
+    wrap.append(f);
+    return wrap;
+  }
+  const from = document.createElement("span");
+  from.className = "from";
+  from.textContent = "From ";
+  const strong = document.createElement("strong");
+  strong.textContent = `$${min}`;
+  const per = document.createElement("span");
+  per.className = "per";
+  per.textContent = " per person";
+  wrap.append(from, strong, per);
+  if (max > min) {
+    const small = document.createElement("small");
+    small.textContent = `${estimated ? "Est. " : ""}$${min}–$${max}`;
+    wrap.append(small);
+  } else if (estimated) {
+    const small = document.createElement("small");
+    small.textContent = "Estimated price";
+    wrap.append(small);
+  }
+  return wrap;
+}
+
+function buildRails() {
+  // Popular destinations
   $("popular").replaceChildren();
   for (const name of Object.keys(DESTINATIONS)) {
     const [city, country] = name.split(", ");
     const b = document.createElement("button");
     b.type = "button";
     b.className = "dest-card";
-    const tile = document.createElement("div");
-    tile.className = "tile";
-    tile.dataset.cat = "Place";
-    tile.setAttribute("aria-hidden", "true");
-    tile.textContent = PLACE_EMOJI[name] || "📍";
-    placeTiles.set(PLACE_WIKI[name], tile);
+    const tile = makeTile("Place", PLACE_EMOJI[name] || "📍");
+    wantPhoto(PLACE_WIKI[name], tile);
     const strong = document.createElement("strong");
     strong.textContent = city;
     const sub = document.createElement("span");
@@ -279,12 +322,64 @@ function init() {
     b.addEventListener("click", () => showCurated(name));
     $("popular").append(b);
   }
+
+  // Curated activity rails: free things, and great value under $20
+  const all = Object.entries(DESTINATIONS).flatMap(([dest, d]) =>
+    d.things.map(([category, title, , min, max]) => ({ dest, category, title, min, max })));
+  const fill = (id, list) => {
+    $(id).replaceChildren();
+    for (const a of list) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = "act-card";
+      const tile = makeTile(a.category, ICONS[a.category]);
+      wantPhoto(ACTIVITY_WIKI[a.title], tile);
+      const cat = document.createElement("div");
+      cat.className = "cat";
+      cat.textContent = a.category;
+      const strong = document.createElement("strong");
+      strong.textContent = a.title;
+      const where = document.createElement("span");
+      where.className = "where";
+      where.textContent = a.dest.split(", ")[0];
+      b.append(tile, cat, strong, where, priceNode(a.min, a.max, true));
+      b.setAttribute("aria-label", `${a.title} in ${a.dest.split(", ")[0]}, ${a.max === 0 ? "free" : "from $" + a.min}`);
+      b.addEventListener("click", () => showCurated(a.dest));
+      $(id).append(b);
+    }
+  };
+  fill("rail-free", all.filter((a) => a.max === 0));
+  fill("rail-cheap", all.filter((a) => a.max > 0 && a.min <= 20).sort((x, y) => x.min - y.min).slice(0, 10));
+
+  // Arrow buttons
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  document.querySelectorAll(".rail-ctl button").forEach((btn) => {
+    const track = $(btn.dataset.rail);
+    const dir = Number(btn.dataset.dir);
+    btn.addEventListener("click", () => track.scrollBy({ left: dir * track.clientWidth * 0.9, behavior: reduce ? "auto" : "smooth" }));
+    const update = () => {
+      btn.disabled = dir < 0 ? track.scrollLeft <= 2 : track.scrollLeft + track.clientWidth >= track.scrollWidth - 2;
+    };
+    track.addEventListener("scroll", update, { passive: true });
+    addEventListener("resize", update);
+    update();
+  });
+
+  // Photos for everything on the home page in one request
+  fetchImages([...imageTiles.keys()]).then((imgs) =>
+    imgs.forEach((url, t) => imageTiles.get(t).forEach((tile) => addPhoto(tile, url))));
+}
+
+function init() {
+  buildRails();
   $("tip-category").innerHTML = CATEGORIES.map((c) => `<option>${c}</option>`).join("");
   $("search-form").addEventListener("submit", onSearch);
   $("tip-form").addEventListener("submit", addTip);
   $("logo").addEventListener("click", (e) => { e.preventDefault(); goHome(); });
+  $("crumb-home").addEventListener("click", (e) => { e.preventDefault(); goHome(); });
+  $("sort").addEventListener("change", () => current && render());
+  $("price-filter").addEventListener("change", () => current && render());
   initSuggest();
-  fetchImages([...placeTiles.keys()]).then((imgs) => imgs.forEach((url, t) => addPhoto(placeTiles.get(t), url)));
 }
 
 function goHome() {
@@ -436,6 +531,9 @@ function open(next) {
   $("catbar").hidden = false;
   $("home").hidden = true;
   $("dest-name").textContent = next.name;
+  $("crumb-here").textContent = next.name;
+  $("sort").value = "rec";
+  $("price-filter").value = "any";
   $("dest-blurb").textContent = next.blurb;
   render();
   $("dest-name").focus();
@@ -476,9 +574,17 @@ async function showPlace(place) {
   }
 }
 
+const PRICE_TESTS = {
+  any: () => true,
+  free: (i) => i.max === 0,
+  u25: (i) => typeof i.min === "number" && i.min < 25,
+  mid: (i) => typeof i.min === "number" && i.min >= 25 && i.min <= 75,
+  high: (i) => typeof i.min === "number" && i.min > 75,
+};
+
 function render() {
   $("filters").innerHTML = ["All", ...CATEGORIES, "Saved"].map((c) =>
-    `<button type="button" data-cat="${c}" aria-pressed="${c === activeFilter}"><span class="ico" aria-hidden="true">${ICONS[c]}</span>${c}</button>`).join("");
+    `<button type="button" data-cat="${c}" aria-pressed="${c === activeFilter}"><span aria-hidden="true">${ICONS[c]}</span>${c}</button>`).join("");
   $("filters").querySelectorAll("button").forEach((b) =>
     b.addEventListener("click", () => {
       activeFilter = b.dataset.cat;
@@ -488,8 +594,16 @@ function render() {
 
   const saved = loadSaved();
   const user = (loadTips()[current.key] || []).map((t) => ({ ...t, user: true }));
-  const items = [...current.items, ...user].filter((i) =>
-    activeFilter === "All" ? true : activeFilter === "Saved" ? saved.has(itemId(i)) : i.category === activeFilter);
+  const priceTest = PRICE_TESTS[$("price-filter").value] || PRICE_TESTS.any;
+  const items = [...current.items, ...user]
+    .filter((i) => activeFilter === "All" ? true : activeFilter === "Saved" ? saved.has(itemId(i)) : i.category === activeFilter)
+    .filter(priceTest);
+  const sort = $("sort").value;
+  if (sort !== "rec") {
+    const key = (i) => (typeof i.min === "number" ? i.min : Infinity);
+    items.sort((a, b) => (sort === "low" ? key(a) - key(b) : (key(b) === Infinity ? -1 : key(a) === Infinity ? 1 : key(b) - key(a))));
+  }
+  $("result-count").textContent = `${items.length} thing${items.length === 1 ? "" : "s"} to do in ${current.name.split(",")[0]}`;
 
   const grid = $("results");
   grid.replaceChildren();
@@ -498,7 +612,7 @@ function render() {
     p.className = "empty";
     p.textContent = activeFilter === "Saved"
       ? "Nothing saved here yet. Tap the heart on a card to save it."
-      : "Nothing here yet. Add the first recommendation below!";
+      : "Nothing matches these filters. Try a different price or category.";
     grid.append(p);
     return;
   }
@@ -506,11 +620,7 @@ function render() {
     const card = document.createElement("article");
     card.className = "card";
 
-    const tile = document.createElement("div");
-    tile.className = "tile";
-    tile.dataset.cat = i.category;
-    tile.setAttribute("aria-hidden", "true");
-    tile.textContent = ICONS[i.category];
+    const tile = makeTile(i.category, ICONS[i.category]);
     tile.dataset.title = i.title;
     addPhoto(tile, i.image);
 
@@ -530,26 +640,16 @@ function render() {
       (again || $("filters").querySelector('[aria-pressed="true"]')).focus();
     });
 
-    const h = document.createElement("h2");
-    h.textContent = i.title;
     const cat = document.createElement("div");
     cat.className = "cat";
     cat.textContent = i.category;
+    const h = document.createElement("h2");
+    h.textContent = i.title;
     const p = document.createElement("p");
     p.textContent = i.desc;
     const meta = document.createElement("div");
     meta.className = "meta";
-    if (typeof i.min === "number") {
-      const price = document.createElement("span");
-      price.className = "price";
-      price.textContent = fmtPrice(i.min, i.max);
-      if (i.estimated && i.max > 0) {
-        const small = document.createElement("small");
-        small.textContent = " est. per person";
-        price.append(small);
-      }
-      meta.append(price);
-    }
+    if (typeof i.min === "number") meta.append(priceNode(i.min, i.max, !!i.estimated));
     if (i.url) {
       const a = document.createElement("a");
       a.href = i.url;
@@ -559,14 +659,14 @@ function render() {
       a.setAttribute("aria-label", `Read more about ${i.title} (opens in a new tab)`);
       meta.append(a);
     }
-    card.append(tile, heart);
-    if (i.user) {
-      const u = document.createElement("span");
-      u.className = "tag user";
-      u.textContent = "Community tip";
-      card.append(u);
+    card.append(tile);
+    if (i.user || i.top) {
+      const badge = document.createElement("span");
+      badge.className = "badge" + (i.user ? " user" : "");
+      badge.textContent = i.user ? "Community tip" : "Popular pick";
+      card.append(badge);
     }
-    card.append(h, cat, p, meta);
+    card.append(heart, cat, h, p, meta);
     grid.append(card);
   }
 }
