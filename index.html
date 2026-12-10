@@ -3,45 +3,67 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Wanderlist – things to do anywhere</title>
-  <link rel="stylesheet" href="style.css?v=12102144">
+  <title>Wanderlist – plan your trip, day by day</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+  <link rel="stylesheet" href="style.css?v=planner1">
 </head>
 <body>
-  <header class="site-header">
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header" id="site-header">
     <div class="bar">
       <a href="#" class="logo" id="logo" aria-label="Wanderlist home"><span aria-hidden="true">🧭</span> wanderlist</a>
 
       <form id="search-form" class="search-pill" role="search">
-        <label for="query" class="sr-only">Search for a location</label>
-        <input id="query" type="search" placeholder="Where are you going?" autocomplete="off" required
+        <label for="query" class="sr-only">Explore a destination</label>
+        <input id="query" type="search" placeholder="Explore a destination" autocomplete="off" required
                role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest">
         <button type="submit" aria-label="Search">
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg>
-          <span>Search</span>
         </button>
-        <ul id="suggest" class="suggest" role="listbox" aria-label="Suggested locations" hidden></ul>
+        <ul id="suggest" class="suggest" role="listbox" aria-label="Suggested destinations" hidden></ul>
         <span id="suggest-status" class="sr-only" role="status" aria-live="polite"></span>
       </form>
+
+      <nav class="nav" aria-label="Main">
+        <button type="button" class="link-btn" id="nav-trips">My trips</button>
+        <button type="button" class="btn" id="nav-plan">Plan a trip</button>
+      </nav>
     </div>
     <nav id="catbar" class="catbar" aria-label="Categories" hidden>
       <div class="filters" id="filters" role="group" aria-label="Filter by category"></div>
     </nav>
   </header>
 
-  <main>
+  <main id="main">
     <p id="status" class="status" role="status" aria-live="polite"></p>
-    <ul id="matches" class="matches" aria-label="Matching locations" hidden></ul>
+    <ul id="matches" class="matches" aria-label="Matching destinations" hidden></ul>
 
-    <section id="home" class="home" aria-labelledby="home-title">
-      <div class="intro">
-        <h1 id="home-title">Find things to do anywhere</h1>
-        <p class="lede">Search any city, town or landmark, compare estimated prices and save your favourites.</p>
-        <ul class="trust">
-          <li>Any destination, worldwide</li>
-          <li>Estimated prices in USD</li>
-          <li>Photos and info from Wikipedia</li>
-        </ul>
+    <!-- ================= HOME ================= -->
+    <section id="view-home" aria-labelledby="home-title">
+      <div class="hero">
+        <div class="hero-copy">
+          <h1 id="home-title">Your whole trip, planned in one place</h1>
+          <p class="lede">Build a day-by-day itinerary, see every stop on a map, keep track of your budget and discover things to do, for any destination.</p>
+          <div class="hero-cta">
+            <button type="button" class="btn btn-lg" id="hero-plan">Start planning</button>
+            <button type="button" class="btn-ghost btn-lg" id="hero-explore">Explore destinations</button>
+          </div>
+        </div>
+        <div class="hero-preview" id="hero-preview" aria-hidden="true"></div>
       </div>
+
+      <section id="my-trips" class="rail" aria-labelledby="my-trips-title" hidden>
+        <div class="rail-head"><h2 id="my-trips-title">My trips</h2></div>
+        <div class="trip-grid" id="trip-list"></div>
+      </section>
+
+      <section class="features" aria-labelledby="features-title">
+        <h2 id="features-title" class="sr-only">What you can do</h2>
+        <div class="feature"><span aria-hidden="true">🗓️</span><h3>Day-by-day itinerary</h3><p>Sort your plans into days, reorder stops and add notes for each place.</p></div>
+        <div class="feature"><span aria-hidden="true">🗺️</span><h3>Every stop on a map</h3><p>Numbered, colour-coded pins for each day, so you can plan sensible routes.</p></div>
+        <div class="feature"><span aria-hidden="true">💸</span><h3>Budget tracking</h3><p>Estimated activity costs plus your own expenses, measured against your budget.</p></div>
+        <div class="feature"><span aria-hidden="true">🔎</span><h3>Discover places</h3><p>Top attractions for any city, town or landmark, with photos and estimated prices.</p></div>
+      </section>
 
       <section class="rail" aria-labelledby="rail-popular-title">
         <div class="rail-head">
@@ -77,15 +99,18 @@
       </section>
     </section>
 
-    <section id="destination" hidden aria-labelledby="dest-name">
+    <!-- ================= EXPLORE A DESTINATION ================= -->
+    <section id="view-explore" hidden aria-labelledby="dest-name">
       <nav class="crumbs" aria-label="Breadcrumb">
-        <ol>
-          <li><a href="#" id="crumb-home">Home</a></li>
-          <li id="crumb-here" aria-current="page"></li>
-        </ol>
+        <ol><li><a href="#" id="crumb-home">Home</a></li><li id="crumb-here" aria-current="page"></li></ol>
       </nav>
-      <h1 id="dest-name" tabindex="-1"></h1>
-      <p id="dest-blurb" class="lede"></p>
+      <div class="dest-head">
+        <div>
+          <h1 id="dest-name" tabindex="-1"></h1>
+          <p id="dest-blurb" class="lede"></p>
+        </div>
+        <button type="button" class="btn" id="plan-here">Plan a trip here</button>
+      </div>
 
       <div class="toolbar">
         <p id="result-count" class="result-count" role="status" aria-live="polite"></p>
@@ -123,16 +148,57 @@
         <label class="sr-only" for="tip-desc">Why do you recommend it?</label>
         <textarea id="tip-desc" placeholder="Why do you recommend it?" required maxlength="300" rows="2"></textarea>
         <div class="row">
-          <label class="price-label" for="tip-price">Approx. price (USD)</label>
+          <label class="muted" for="tip-price">Approx. price (USD)</label>
           <input id="tip-price" type="number" min="0" max="10000" step="1" placeholder="0 = free">
         </div>
         <button type="submit" class="btn">Add recommendation</button>
       </form>
     </section>
+
+    <!-- ================= TRIP PLANNER ================= -->
+    <section id="view-trip" class="planner" hidden aria-labelledby="trip-name">
+      <div class="plan-pane" id="plan-pane"></div>
+      <div class="map-pane">
+        <div id="map" role="region" aria-label="Map of the places in this trip"></div>
+        <p id="map-fallback" class="map-fallback" hidden>The map couldn't load. Your plan still works without it.</p>
+      </div>
+    </section>
   </main>
 
-  <footer class="site-footer">Wanderlist · Attraction data and photos from Wikipedia and Wikimedia Commons · Prices are estimates</footer>
+  <footer class="site-footer" id="site-footer">Wanderlist · Attraction data and photos from Wikipedia and Wikimedia Commons · Map data © OpenStreetMap contributors · Prices are estimates · Trips are saved in this browser</footer>
 
-  <script src="app.js?v=12102144"></script>
+  <!-- New trip dialog -->
+  <dialog id="trip-dialog" aria-labelledby="trip-dialog-title">
+    <form id="trip-form" class="dialog-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="trip-dialog-title">Plan a new trip</h2>
+        <button type="button" class="icon-btn" id="trip-dialog-close" aria-label="Close">✕</button>
+      </div>
+      <label for="trip-dest">Where to?</label>
+      <div class="combo">
+        <input id="trip-dest" type="text" placeholder="e.g. Lisbon, Kyoto, Banff" autocomplete="off" required
+               role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="trip-suggest">
+        <ul id="trip-suggest" class="suggest" role="listbox" aria-label="Suggested destinations" hidden></ul>
+        <span id="trip-suggest-status" class="sr-only" role="status" aria-live="polite"></span>
+      </div>
+      <div class="date-row">
+        <div><label for="trip-start">Start date</label><input id="trip-start" type="date" required></div>
+        <div><label for="trip-end">End date</label><input id="trip-end" type="date" required></div>
+      </div>
+      <label for="trip-title-input">Trip name <span class="muted">(optional)</span></label>
+      <input id="trip-title-input" type="text" maxlength="80" placeholder="e.g. Spring in Lisbon">
+      <p id="trip-error" class="form-error" role="alert"></p>
+      <button type="submit" class="btn btn-lg btn-block">Start planning</button>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+  <script src="util.js?v=planner1"></script>
+  <script src="data.js?v=planner1"></script>
+  <script src="api.js?v=planner1"></script>
+  <script src="trip.js?v=planner1"></script>
+  <script src="app.js?v=planner1"></script>
 </body>
 </html>

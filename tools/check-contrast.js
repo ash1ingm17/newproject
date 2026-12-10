@@ -17,23 +17,27 @@ const ratio = (a, b) => {
 
 // [description, foreground, background, minimum ratio]
 const W = "#ffffff";
+const DAY = ["#c2410c", "#1d4ed8", "#047857", "#7e22ce", "#be123c", "#0e7490", "#a16207", "#4b5563"]; // keep in sync with data.js
 const checks = [
   ["body text on page", v.ink, v.bg, 4.5], ["body text on surface", v.ink, v.surface, 4.5],
   ["muted text on page", v.muted, v.bg, 4.5], ["muted text on surface", v.muted, v.surface, 4.5],
-  ["accent text/link on page", v.accent, v.bg, 4.5], ["accent link on hover (white)", v["accent-hover"], v.bg, 4.5],
+  ["accent text/link on page", v.accent, v.bg, 4.5], ["accent link on surface", v.accent, v.surface, 4.5],
+  ["accent hover on page", v["accent-hover"], v.bg, 4.5],
   ["button text", v["accent-ink"], v.accent, 4.5], ["button hover text", v["accent-ink"], v["accent-hover"], 4.5],
-  ["active category pill text", v["accent-ink"], v.accent, 4.5],
-  ["free badge text", v["accent-soft-ink"], v["accent-soft"], 4.5],
+  ["danger button text", W, v.danger, 4.5], ["danger text on page", v.danger, v.bg, 4.5],
+  ["active filter pill text", W, v.ink, 4.5],
+  ["soft accent text (free, total, in-trip)", v["accent-soft-ink"], v["accent-soft"], 4.5],
+  ["accent-soft-ink on page", v["accent-soft-ink"], v.bg, 4.5],
   ["community badge text", v["warm-ink"], v["warm-soft"], 4.5],
-  ["badge text on white", v.ink, W, 4.5],
-  ["input text", v.ink, W, 4.5], ["placeholder on white", v.muted, W, 4.5],
-  ["ink on hover surface", v.ink, v.surface, 4.5], ["muted on hover surface", v.muted, v.surface, 4.5],
+  ["badge / add-pill text on white", v.ink, W, 4.5],
+  ["toast text", W, v.ink, 4.5],
+  ["input text", v.ink, W, 4.5], ["placeholder on white", v.muted, W, 4.5], ["placeholder on surface", v.muted, v.surface, 4.5],
+  ...DAY.map((c) => [`white number on day colour ${c}`, W, c, 4.5]),
   // Non-text contrast (3:1)
   ["control border vs page", v.border, v.bg, 3], ["control border vs surface", v.border, v.surface, 3],
   ["focus ring vs page", v.focus, v.bg, 3], ["focus ring vs surface", v.focus, v.surface, 3],
-  ["saved heart (accent) vs white button", v.accent, W, 3], ["heart outline (ink) vs white button", v.ink, W, 3],
-  ["active pill vs page", v.accent, v.bg, 3],
-  ["trust tick (accent) vs page", v.accent, v.bg, 3],
+  ["budget bar fill vs track", v.accent, v.divider, 3], ["over-budget fill vs track", v.danger, v.divider, 3],
+  ["day border vs page", DAY[0], v.bg, 3],
 ];
 
 let fail = 0;
