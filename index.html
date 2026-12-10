@@ -9,36 +9,54 @@
 <body>
   <header class="hero">
     <h1>Wanderlist</h1>
-    <p>Pick a destination and find the best things to do there.</p>
-    <label class="picker">
-      <span class="sr-only">Choose a location</span>
-      <select id="location" aria-label="Choose a location"></select>
-    </label>
+    <p>Search any city, town or landmark to find things to do, with estimated prices.</p>
+
+    <form id="search-form" class="search" role="search">
+      <label for="query" class="sr-only">Search for a location</label>
+      <input id="query" type="search" placeholder="Try “Lisbon”, “Kyoto” or “Banff”" autocomplete="off" required>
+      <button type="submit">Search</button>
+    </form>
+
+    <div class="popular">
+      <span id="popular-label">Popular:</span>
+      <div id="popular" role="group" aria-labelledby="popular-label"></div>
+    </div>
   </header>
 
   <main>
-    <section id="destination" hidden>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+    <ul id="matches" class="matches" aria-label="Matching locations" hidden></ul>
+
+    <section id="destination" hidden aria-labelledby="dest-name">
       <div class="dest-head">
         <div>
-          <h2 id="dest-name"></h2>
+          <h2 id="dest-name" tabindex="-1"></h2>
           <p id="dest-blurb"></p>
         </div>
         <div class="filters" id="filters" role="group" aria-label="Filter by category"></div>
       </div>
       <div class="grid" id="results"></div>
+      <p class="note">Prices are rough estimates in US dollars per person, based on typical costs in the country. Check official sites before you go.</p>
 
       <form id="tip-form" class="tip-form">
         <h3>Been here? Recommend something</h3>
         <div class="row">
+          <label class="sr-only" for="tip-title">Name of the place or activity</label>
           <input id="tip-title" placeholder="Name of the place or activity" required maxlength="80">
-          <select id="tip-category" aria-label="Category"></select>
+          <label class="sr-only" for="tip-category">Category</label>
+          <select id="tip-category"></select>
         </div>
+        <label class="sr-only" for="tip-desc">Why do you recommend it?</label>
         <textarea id="tip-desc" placeholder="Why do you recommend it?" required maxlength="300" rows="2"></textarea>
+        <div class="row">
+          <label class="price-label" for="tip-price">Approx. price (USD)</label>
+          <input id="tip-price" type="number" min="0" max="10000" step="1" placeholder="0 = free">
+        </div>
         <button type="submit">Add recommendation</button>
       </form>
     </section>
 
-    <p id="empty" class="empty">Choose a destination above to get started ✈️</p>
+    <p id="empty" class="empty">Search for a destination above to get started ✈️</p>
   </main>
 
   <script src="app.js"></script>

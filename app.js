@@ -1,129 +1,293 @@
 const CATEGORIES = ["Sights", "Food", "Outdoors", "Culture", "Nightlife"];
 
+/* ---------- Curated destinations: [category, title, description, minUSD, maxUSD] ---------- */
 const DESTINATIONS = {
   "Paris, France": {
     blurb: "The city of light: world-class art, cafés and riverside walks.",
     things: [
-      ["Sights", "Eiffel Tower at sunset", "Book a summit ticket ahead, or picnic on the Champ de Mars."],
-      ["Culture", "The Louvre", "Go on a late-opening evening to dodge the crowds."],
-      ["Food", "Le Marais food crawl", "Falafel, pastries and cheese shops in one walkable neighbourhood."],
-      ["Outdoors", "Seine river cruise", "A relaxed way to see the main landmarks from the water."],
-      ["Nightlife", "Jazz in Saint-Germain", "Small, atmospheric clubs with live music most nights."],
+      ["Sights", "Eiffel Tower at sunset", "Book a summit ticket ahead, or picnic on the Champ de Mars.", 12, 36],
+      ["Culture", "The Louvre", "Go on a late-opening evening to dodge the crowds.", 20, 25],
+      ["Food", "Le Marais food crawl", "Falafel, pastries and cheese shops in one walkable neighbourhood.", 15, 35],
+      ["Outdoors", "Seine river cruise", "A relaxed way to see the main landmarks from the water.", 15, 25],
+      ["Nightlife", "Jazz in Saint-Germain", "Small, atmospheric clubs with live music most nights.", 15, 40],
     ],
   },
   "Tokyo, Japan": {
     blurb: "Neon-lit streets next to quiet shrines, with incredible food everywhere.",
     things: [
-      ["Culture", "Senso-ji Temple", "Tokyo's oldest temple, in Asakusa. Visit early morning."],
-      ["Food", "Tsukiji Outer Market", "Fresh sushi, tamagoyaki and street snacks for breakfast."],
-      ["Sights", "Shibuya Crossing & Sky", "Watch the famous scramble from above at sunset."],
-      ["Outdoors", "Shinjuku Gyoen", "Huge garden, spectacular during cherry blossom and autumn leaves."],
-      ["Nightlife", "Golden Gai", "Tiny bars seating a handful of people each."],
+      ["Culture", "Senso-ji Temple", "Tokyo's oldest temple, in Asakusa. Visit early morning.", 0, 0],
+      ["Food", "Tsukiji Outer Market", "Fresh sushi, tamagoyaki and street snacks for breakfast.", 10, 30],
+      ["Sights", "Shibuya Crossing & Sky", "Watch the famous scramble from above at sunset.", 15, 20],
+      ["Outdoors", "Shinjuku Gyoen", "Huge garden, spectacular during cherry blossom and autumn leaves.", 3, 3],
+      ["Nightlife", "Golden Gai", "Tiny bars seating a handful of people each.", 15, 40],
     ],
   },
   "New York City, USA": {
     blurb: "Endless neighbourhoods, museums, theatre and pizza slices.",
     things: [
-      ["Outdoors", "Central Park", "Rent a bike or rowboat, and walk up to Bethesda Terrace."],
-      ["Culture", "The Met", "Pick two or three wings rather than trying to see it all."],
-      ["Sights", "Brooklyn Bridge walk", "Start in Brooklyn for the skyline views."],
-      ["Food", "Slice and bagel tour", "Try a classic slice, then a fresh bagel with lox."],
-      ["Nightlife", "Broadway show", "Same-day TKTS booth discounts are worth a look."],
+      ["Outdoors", "Central Park", "Rent a bike or rowboat, and walk up to Bethesda Terrace.", 0, 20],
+      ["Culture", "The Met", "Pick two or three wings rather than trying to see it all.", 30, 30],
+      ["Sights", "Brooklyn Bridge walk", "Start in Brooklyn for the skyline views.", 0, 0],
+      ["Food", "Slice and bagel tour", "Try a classic slice, then a fresh bagel with lox.", 10, 25],
+      ["Nightlife", "Broadway show", "Same-day TKTS booth discounts are worth a look.", 60, 200],
     ],
   },
   "Rome, Italy": {
     blurb: "Ancient ruins, baroque piazzas and pasta worth travelling for.",
     things: [
-      ["Sights", "Colosseum & Roman Forum", "Buy a combined ticket and arrive at opening."],
-      ["Culture", "Vatican Museums", "Sistine Chapel is the finale. Book skip-the-line."],
-      ["Food", "Trastevere dinner", "Cacio e pepe and carbonara in a lively old quarter."],
-      ["Sights", "Trevi Fountain at night", "Far fewer people after 10pm."],
-      ["Outdoors", "Villa Borghese", "Rolling gardens and a lake close to the centre."],
+      ["Sights", "Colosseum & Roman Forum", "Buy a combined ticket and arrive at opening.", 18, 25],
+      ["Culture", "Vatican Museums", "Sistine Chapel is the finale. Book skip-the-line.", 20, 35],
+      ["Food", "Trastevere dinner", "Cacio e pepe and carbonara in a lively old quarter.", 20, 40],
+      ["Sights", "Trevi Fountain at night", "Far fewer people after 10pm.", 0, 0],
+      ["Outdoors", "Villa Borghese", "Rolling gardens and a lake close to the centre.", 0, 15],
     ],
   },
   "Cape Town, South Africa": {
     blurb: "Mountains meeting ocean, with wine country on the doorstep.",
     things: [
-      ["Outdoors", "Table Mountain", "Hike up or take the cable car. Check wind and cloud first."],
-      ["Outdoors", "Boulders Beach penguins", "Walk among African penguins at Simon's Town."],
-      ["Food", "Stellenbosch wine tasting", "Beautiful estates only a 45-minute drive away."],
-      ["Culture", "Robben Island", "Guided tour of Mandela's former prison. Book early."],
-      ["Sights", "Chapman's Peak Drive", "One of the world's great coastal drives."],
+      ["Outdoors", "Table Mountain", "Hike up or take the cable car. Check wind and cloud first.", 0, 30],
+      ["Outdoors", "Boulders Beach penguins", "Walk among African penguins at Simon's Town.", 8, 10],
+      ["Food", "Stellenbosch wine tasting", "Beautiful estates only a 45-minute drive away.", 5, 20],
+      ["Culture", "Robben Island", "Guided tour of Mandela's former prison. Book early.", 30, 35],
+      ["Sights", "Chapman's Peak Drive", "One of the world's great coastal drives.", 3, 5],
     ],
   },
   "Bali, Indonesia": {
     blurb: "Rice terraces, temples, surf and wellness retreats.",
     things: [
-      ["Outdoors", "Tegallalang rice terraces", "Go early for soft light and fewer visitors."],
-      ["Culture", "Uluwatu Temple kecak dance", "Cliff-top temple with a sunset fire dance."],
-      ["Outdoors", "Surf lesson in Canggu", "Beginner-friendly waves and plenty of schools."],
-      ["Food", "Warung meal in Ubud", "Try nasi campur or babi guling at a local eatery."],
-      ["Nightlife", "Beach clubs in Seminyak", "Sunset drinks with a DJ on the sand."],
+      ["Outdoors", "Tegallalang rice terraces", "Go early for soft light and fewer visitors.", 1, 3],
+      ["Culture", "Uluwatu Temple kecak dance", "Cliff-top temple with a sunset fire dance.", 8, 12],
+      ["Outdoors", "Surf lesson in Canggu", "Beginner-friendly waves and plenty of schools.", 20, 40],
+      ["Food", "Warung meal in Ubud", "Try nasi campur or babi guling at a local eatery.", 2, 6],
+      ["Nightlife", "Beach clubs in Seminyak", "Sunset drinks with a DJ on the sand.", 0, 30],
     ],
   },
   "Sydney, Australia": {
     blurb: "Harbour life, beaches and laid-back cafés.",
     things: [
-      ["Sights", "Opera House & Harbour Bridge", "Take a ferry for the best photos."],
-      ["Outdoors", "Bondi to Coogee coastal walk", "Around 6 km of clifftop views and ocean pools."],
-      ["Food", "Fish market lunch", "Fresh oysters and seafood platters at Sydney Fish Market."],
-      ["Culture", "Art Gallery of NSW", "Free general entry, with great Indigenous art."],
-      ["Nightlife", "The Rocks pubs", "Historic pubs with harbour views."],
+      ["Sights", "Opera House & Harbour Bridge", "Take a ferry for the best photos.", 0, 35],
+      ["Outdoors", "Bondi to Coogee coastal walk", "Around 6 km of clifftop views and ocean pools.", 0, 0],
+      ["Food", "Fish market lunch", "Fresh oysters and seafood platters at Sydney Fish Market.", 15, 40],
+      ["Culture", "Art Gallery of NSW", "Free general entry, with great Indigenous art.", 0, 0],
+      ["Nightlife", "The Rocks pubs", "Historic pubs with harbour views.", 10, 40],
     ],
   },
   "Reykjavík, Iceland": {
     blurb: "Gateway to glaciers, geysers and the northern lights.",
     things: [
-      ["Outdoors", "Golden Circle", "Þingvellir, Geysir and Gullfoss in a single day trip."],
-      ["Outdoors", "Northern lights tour", "Best September to March. Pick a clear night."],
-      ["Sights", "Hallgrímskirkja tower", "Panoramic views over the colourful rooftops."],
-      ["Food", "Hot dog at Bæjarins Beztu", "A Reykjavík institution. Order 'one with everything'."],
-      ["Outdoors", "Blue Lagoon or Sky Lagoon", "Geothermal soak. Book in advance."],
+      ["Outdoors", "Golden Circle", "Þingvellir, Geysir and Gullfoss in a single day trip.", 0, 120],
+      ["Outdoors", "Northern lights tour", "Best September to March. Pick a clear night.", 60, 100],
+      ["Sights", "Hallgrímskirkja tower", "Panoramic views over the colourful rooftops.", 8, 10],
+      ["Food", "Hot dog at Bæjarins Beztu", "A Reykjavík institution. Order 'one with everything'.", 4, 6],
+      ["Outdoors", "Blue Lagoon or Sky Lagoon", "Geothermal soak. Book in advance.", 60, 100],
     ],
   },
 };
 
+/* ---------- Price estimation for searched places ---------- */
+// Typical cost relative to a US/UK-level baseline, by ISO country code.
+const COST_TIERS = [
+  [1.4, "CH NO IS LU DK SG BM"],
+  [1.0, "US GB IE FR DE NL BE AT SE FI CA AU NZ JP AE IL HK"],
+  [0.8, "ES IT PT KR CY MT SI EE QA SA"],
+  [0.6, "GR CZ PL HU HR SK LT LV CL UY CN BR AR CR PA"],
+  [0.45, "MX TR RO BG RS ZA MY CO PE JO MA"],
+  [0.3, "TH VN ID IN PH EG LK KH LA NP PK BD KE TZ GE AL"],
+];
+const costMultiplier = (cc) => {
+  for (const [m, list] of COST_TIERS) if (list.split(" ").includes(cc)) return m;
+  return 0.6;
+};
+
+// [pattern, category, base USD at multiplier 1.0]. First match wins.
+const RULES = [
+  [/zoo|aquarium|theme park|amusement|water park/, "Outdoors", 30],
+  [/botanical|arboretum/, "Outdoors", 8],
+  [/national park|nature reserve|beach|lake|river|waterfall|mountain|hill|island|forest|trail|canyon|bay|cave/, "Outdoors", 0],
+  [/park|garden|square|plaza|promenade|boulevard/, "Outdoors", 0],
+  [/opera|theat(re|er)|concert hall|auditorium/, "Culture", 45],
+  [/museum/, "Culture", 18],
+  [/gallery/, "Culture", 12],
+  [/castle|palace|fort(ress)?|abbey|ruins|archaeolog|citadel|mansion/, "Culture", 12],
+  [/cathedral|church|basilica|temple|mosque|synagogue|shrine|monastery|chapel/, "Culture", 4],
+  [/tower|observation|skyscraper|viewpoint|lighthouse|ferris/, "Sights", 15],
+  [/stadium|arena/, "Sights", 25],
+  [/market|restaurant|caf[eé]|bakery|brewery|winery|distillery/, "Food", 18],
+  [/nightclub|night club|bar\b|pub\b|casino|club\b/, "Nightlife", 20],
+  [/bridge|fountain|statue|monument|memorial|street|gate|library|university|landmark/, "Sights", 0],
+];
+const EXCLUDE = /railway|station|school|hospital|district|neighbou?rhood|village|municipality|company|bank\b|hotel|apartment|office|suburb|borough|airport|subway|metro|prison|cemetery|county|province|commune|\bcity\b|\btown\b/i;
+
+function classify(title, description) {
+  const text = `${description} ${title}`.toLowerCase();
+  for (const [re, category, base] of RULES) if (re.test(text)) return { category, base };
+  return { category: "Sights", base: 8 };
+}
+function estimate(base, mult) {
+  if (base === 0) return [0, 0];
+  const min = Math.max(1, Math.round(base * mult * 0.6));
+  const max = Math.max(min, Math.round(base * mult * 1.5));
+  return [min, max];
+}
+const fmtPrice = (min, max) =>
+  max === 0 ? "Free" : min === 0 ? `Free – $${max}` : min === max ? `$${min}` : `$${min}–$${max}`;
+
+/* ---------- Data sources (CORS-enabled, no API key) ---------- */
+async function geocode(query) {
+  const url = "https://geocoding-api.open-meteo.com/v1/search?count=8&language=en&format=json&name=" + encodeURIComponent(query);
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("Location search failed");
+  return (await res.json()).results || [];
+}
+
+async function fetchAttractions(place) {
+  const params = new URLSearchParams({
+    action: "query", format: "json", origin: "*", formatversion: "2",
+    generator: "geosearch", ggscoord: `${place.latitude}|${place.longitude}`,
+    ggsradius: "10000", ggslimit: "50", ggsnamespace: "0",
+    prop: "description|pageviews|info", inprop: "url", pvipdays: "30",
+  });
+  const res = await fetch("https://en.wikipedia.org/w/api.php?" + params);
+  if (!res.ok) throw new Error("Could not load recommendations");
+  const pages = (await res.json()).query?.pages || [];
+  const mult = costMultiplier(place.country_code);
+
+  return pages
+    .map((p) => {
+      const description = p.description || "";
+      const views = Object.values(p.pageviews || {}).reduce((a, b) => a + (b || 0), 0);
+      return { p, description, views };
+    })
+    .filter(({ p, description }) => description && !EXCLUDE.test(description) && !/^list of/i.test(p.title))
+    .sort((a, b) => b.views - a.views)
+    .slice(0, 12)
+    .map(({ p, description }) => {
+      const { category, base } = classify(p.title, description);
+      const [min, max] = estimate(base, mult);
+      const desc = description.charAt(0).toUpperCase() + description.slice(1) + ".";
+      return { category, title: p.title, desc, min, max, url: p.fullurl };
+    });
+}
+
+/* ---------- State & storage ---------- */
 const STORAGE_KEY = "wanderlist-user-tips";
 const $ = (id) => document.getElementById(id);
-let current = null;
+let current = null; // { key, name, blurb, items }
 let activeFilter = "All";
 
 const loadTips = () => {
   try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; }
   catch { return {}; }
 };
-const saveTips = (t) => localStorage.setItem(STORAGE_KEY, JSON.stringify(t));
+const saveTips = (t) => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(t)); } catch { /* storage unavailable */ } };
+const setStatus = (msg) => { $("status").textContent = msg; };
 
+/* ---------- UI ---------- */
 function init() {
-  const sel = $("location");
-  sel.innerHTML = '<option value="">Select a destination…</option>' +
-    Object.keys(DESTINATIONS).map((d) => `<option>${d}</option>`).join("");
-  sel.addEventListener("change", () => select(sel.value));
-
+  $("popular").innerHTML = "";
+  for (const name of Object.keys(DESTINATIONS)) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = name.split(",")[0];
+    b.addEventListener("click", () => showCurated(name));
+    $("popular").append(b);
+  }
   $("tip-category").innerHTML = CATEGORIES.map((c) => `<option>${c}</option>`).join("");
+  $("search-form").addEventListener("submit", onSearch);
   $("tip-form").addEventListener("submit", addTip);
 }
 
-function select(name) {
-  current = name || null;
+async function onSearch(e) {
+  e.preventDefault();
+  const q = $("query").value.trim();
+  if (!q) return;
+  hideMatches();
+  setStatus(`Searching for “${q}”…`);
+  try {
+    const results = await geocode(q);
+    if (!results.length) { setStatus(`No locations found for “${q}”. Try a different spelling.`); return; }
+    if (results.length === 1) { await showPlace(results[0]); return; }
+    showMatches(results);
+    setStatus(`${results.length} locations found. Choose one:`);
+  } catch {
+    setStatus("Sorry, location search isn't available right now. Check your connection or pick a popular destination.");
+  }
+}
+
+function placeLabel(r) {
+  return [r.name, r.admin1 && r.admin1 !== r.name ? r.admin1 : null, r.country].filter(Boolean).join(", ");
+}
+
+function showMatches(results) {
+  const ul = $("matches");
+  ul.replaceChildren();
+  for (const r of results) {
+    const li = document.createElement("li");
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = r.name + " ";
+    const small = document.createElement("small");
+    small.textContent = [r.admin1, r.country].filter(Boolean).join(", ");
+    b.append(small);
+    b.addEventListener("click", () => { hideMatches(); showPlace(r); });
+    li.append(b);
+    ul.append(li);
+  }
+  ul.hidden = false;
+  ul.querySelector("button").focus();
+}
+function hideMatches() { $("matches").hidden = true; $("matches").replaceChildren(); }
+
+function open(next) {
+  current = next;
   activeFilter = "All";
-  $("destination").hidden = !current;
-  $("empty").hidden = !!current;
-  if (!current) return;
-  $("dest-name").textContent = current;
-  $("dest-blurb").textContent = DESTINATIONS[current].blurb;
+  $("destination").hidden = false;
+  $("empty").hidden = true;
+  $("dest-name").textContent = next.name;
+  $("dest-blurb").textContent = next.blurb;
   render();
+  $("dest-name").focus();
+}
+
+function showCurated(name) {
+  hideMatches();
+  const d = DESTINATIONS[name];
+  setStatus("");
+  open({
+    key: name, name, blurb: d.blurb,
+    items: d.things.map(([category, title, desc, min, max]) => ({ category, title, desc, min, max, estimated: true })),
+  });
+}
+
+async function showPlace(place) {
+  const name = placeLabel(place);
+  setStatus(`Finding things to do in ${name}…`);
+  try {
+    const items = await fetchAttractions(place);
+    if (!items.length) { setStatus(`We couldn't find recommendations near ${name}. Try a larger nearby city.`); return; }
+    setStatus("");
+    open({
+      key: name, name,
+      blurb: "Top attractions nearby, ranked by how often people look them up on Wikipedia. Prices are estimated from typical costs in this country.",
+      items: items.map((i) => ({ ...i, estimated: true })),
+    });
+  } catch {
+    setStatus("Sorry, we couldn't load recommendations right now. Please try again.");
+  }
 }
 
 function render() {
   $("filters").innerHTML = ["All", ...CATEGORIES].map((c) =>
     `<button type="button" data-cat="${c}" aria-pressed="${c === activeFilter}">${c}</button>`).join("");
   $("filters").querySelectorAll("button").forEach((b) =>
-    b.addEventListener("click", () => { activeFilter = b.dataset.cat; render(); }));
+    b.addEventListener("click", () => {
+      activeFilter = b.dataset.cat;
+      render();
+      $("filters").querySelector(`[data-cat="${activeFilter}"]`).focus();
+    }));
 
-  const curated = DESTINATIONS[current].things.map(([category, title, desc]) => ({ category, title, desc }));
-  const user = (loadTips()[current] || []).map((t) => ({ ...t, user: true }));
-  const items = [...curated, ...user].filter((i) => activeFilter === "All" || i.category === activeFilter);
+  const user = (loadTips()[current.key] || []).map((t) => ({ ...t, user: true }));
+  const items = [...current.items, ...user].filter((i) => activeFilter === "All" || i.category === activeFilter);
 
   const grid = $("results");
   grid.replaceChildren();
@@ -137,21 +301,39 @@ function render() {
   for (const i of items) {
     const card = document.createElement("article");
     card.className = "card";
+    const top = document.createElement("div");
     const tag = document.createElement("span");
     tag.className = "tag";
     tag.textContent = i.category;
-    card.append(tag);
+    top.append(tag);
     if (i.user) {
       const u = document.createElement("span");
       u.className = "tag user";
       u.textContent = "Community tip";
-      card.append(u);
+      top.append(u);
     }
     const h = document.createElement("h3");
     h.textContent = i.title;
     const p = document.createElement("p");
     p.textContent = i.desc;
-    card.append(h, p);
+    const meta = document.createElement("div");
+    meta.className = "meta";
+    if (typeof i.min === "number") {
+      const price = document.createElement("span");
+      price.className = "price";
+      price.textContent = (i.estimated ? "Est. " : "") + fmtPrice(i.min, i.max);
+      meta.append(price);
+    }
+    if (i.url) {
+      const a = document.createElement("a");
+      a.href = i.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.textContent = "Read more";
+      a.setAttribute("aria-label", `Read more about ${i.title} (opens in a new tab)`);
+      meta.append(a);
+    }
+    card.append(top, h, p, meta);
     grid.append(card);
   }
 }
@@ -160,11 +342,14 @@ function addTip(e) {
   e.preventDefault();
   if (!current) return;
   const tips = loadTips();
-  (tips[current] ||= []).push({
+  const price = $("tip-price").value;
+  const tip = {
     category: $("tip-category").value,
     title: $("tip-title").value.trim(),
     desc: $("tip-desc").value.trim(),
-  });
+  };
+  if (price !== "") { tip.min = tip.max = Math.max(0, Math.round(Number(price))); }
+  (tips[current.key] ||= []).push(tip);
   saveTips(tips);
   e.target.reset();
   activeFilter = "All";
