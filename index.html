@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Wanderlist – things to do anywhere</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="hero">
+    <h1>Wanderlist</h1>
+    <p>Pick a destination and find the best things to do there.</p>
+    <label class="picker">
+      <span class="sr-only">Choose a location</span>
+      <select id="location" aria-label="Choose a location"></select>
+    </label>
+  </header>
+
+  <main>
+    <section id="destination" hidden>
+      <div class="dest-head">
+        <div>
+          <h2 id="dest-name"></h2>
+          <p id="dest-blurb"></p>
+        </div>
+        <div class="filters" id="filters" role="group" aria-label="Filter by category"></div>
+      </div>
+      <div class="grid" id="results"></div>
+
+      <form id="tip-form" class="tip-form">
+        <h3>Been here? Recommend something</h3>
+        <div class="row">
+          <input id="tip-title" placeholder="Name of the place or activity" required maxlength="80">
+          <select id="tip-category" aria-label="Category"></select>
+        </div>
+        <textarea id="tip-desc" placeholder="Why do you recommend it?" required maxlength="300" rows="2"></textarea>
+        <button type="submit">Add recommendation</button>
+      </form>
+    </section>
+
+    <p id="empty" class="empty">Choose a destination above to get started ✈️</p>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
